@@ -358,31 +358,41 @@ const WORLD=[
  {n:'Tannenwald',tree:.85,nut:.12,house:.18,obs:['schneemann','rentier','laeufer']},
  {n:'Weihnachtsmarkt',tree:.4,nut:.38,house:.95,obs:['schneemann','rentier','zaun','stand']},
  {n:'Sternennacht',tree:.7,nut:.22,house:.55,obs:['schneekugel','laeufer','stand','rentier','schneemann'],night:1},
- {n:'Silvester',tree:.55,nut:.25,house:.8,obs:['schwein','feger','schneekugel','laeufer','schneemann'],night:1,fw:1}
+ {n:'Silvester',tree:.55,nut:.25,house:.8,obs:['schwein','feger','schneekugel','laeufer','schneemann'],night:1,fw:1},
+ {n:'Bergwerk',tree:.15,nut:.35,house:.35,obs:['lore','steiger','zaun'],night:1,look:'cave',noSnow:1},
+ {n:'Eispalast',tree:.45,nut:.1,house:.12,obs:['pinguin','eiskristall','laeufer','schneemann'],look:'ice',ice:.9},
+ {n:'Lebkuchenland',tree:.5,nut:.3,house:.9,obs:['zuckerstange','lebkuchenmann','schneemann','rentier'],look:'candy'},
+ {n:'Weihnachtswerkstatt',tree:.6,nut:.4,house:.85,obs:['wichtel','schaukelpferd','rentier','stand','laeufer'],night:1,look:'dusk'}
 ];
-const LNAME=['Dorfplatz','Mühlenweg','Kirchberg','Uhrturm','Waldrand','Rehpfad','Tannenschlucht','Hexenhügel','Markttor','Lebkuchengasse','Pyramidenplatz','Sternenabfahrt','Laternenweg','Eisteich','Polarlicht','Sternwarte','Glücksweg','Kleeblatthang','Raketenberg','Mitternacht'];
-const TGT=[1,1.8,2.6,3.4,4.2,5,5.8,6.6,7.4,8.2,9,10,10.6,11.2,11.8,12.4,13,13.6,14.2,14.8];
+const LNAME=['Dorfplatz','Mühlenweg','Kirchberg','Uhrturm','Waldrand','Rehpfad','Tannenschlucht','Hexenhügel','Markttor','Lebkuchengasse','Pyramidenplatz','Sternenabfahrt','Laternenweg','Eisteich','Polarlicht','Sternwarte','Glücksweg','Kleeblatthang','Raketenberg','Mitternacht','Stolleneingang','Lorenbahn','Kristallhöhle','Silberader','Gletschertor','Pinguinbucht','Eiszapfenhalle','Kristallthron','Zuckerstangenweg','Plätzchenhügel','Zuckergussbach','Lebkuchenschloss','Hobelbank','Spielzeuglager','Paketrutsche','Wichtelturm'];
+const TGT=[1,1.8,2.6,3.4,4.2,5,5.8,6.6,7.4,8.2,9,10,10.6,11.2,11.8,12.4,13,13.6,14.2,14.8,15.2,15.6,16,16.4,16.8,17.2,17.6,18,18.4,18.8,19.2,19.6,20,20.4,20.8,21.2];
 const uni=t=>({feder:t,kufen:t,wagen:t,rakete:t});
 // Strecke aus Abfahrten und Anstiegen; v = Variante (andere Zufallsfolge), Anstiege 30–65 m
-function genSeg(i,v){const r=rnd(i*131+17+(v||0)*7919),w=Math.min(1,i/11),hill=.075+.10*w,down=.125-.02*w,seg=[[30,-.30]];let a=30;
- while(a<9000){const d=[Math.round(45+r()*45),-(down*(.6+r()*.7))];const u=[Math.round(30+r()*35),r()<.3?-.02+r()*.03:hill*(.55+r()*.5)];seg.push(d,u);a+=d[0]+u[0]}return seg}
+function genSeg(i,v){const r=rnd(i*131+17+(v||0)*7919),w=Math.min(1,i/11),hill=.075+.10*w+Math.max(0,i-19)*.014,down=.125-.02*w,seg=[[30,-.30]];let a=30;
+ while(a<16000){const d=[Math.round(45+r()*45),-(down*(.6+r()*.7))];const u=[Math.round(30+r()*35),r()<.3?-.02+r()*.03:hill*(.55+r()*.5)];seg.push(d,u);a+=d[0]+u[0]}return seg}
 // Prüft eine Strecke: „Wände“ = Stellen, an denen eine halbe Werkstatt-Stufe mehr kaum weiter bringt; „leicht“ = Anteil, den man schon mit einer Stufe weniger schafft
 function rateSeg(L,i,full){const ft=makeTrack(Object.assign({},L,{seg:full})),T=TGT[i],len=Math.max(400,Math.round(simT(ft,uni(T)).s*.96/10)*10);
  let walls=0,run=0,prev=simT(ft,uni(0)).s;for(let t=.5;t<=T+.01;t+=.5){const d=simT(ft,uni(t)).s;if(prev<len*.97&&d-prev<Math.max(15,prev*.03)){if(++run>=2)walls++}else run=0;prev=d}
  const easy=simT(ft,uni(Math.max(0,T-1))).s/len,want=700+i*200;return{len,walls,easy,score:walls+Math.max(0,easy-.86)*10+Math.max(0,Math.abs(len-want)/want-.15)*6}}
+// Berechnete Strecken werden im Gerät gemerkt (spart beim Start einige Sekunden); der Schlüssel ändert sich, sobald sich Level-Daten oder Formeln ändern
+const LVKEY='rodelbaer-lv-'+(()=>{let h=0;for(const ch of JSON.stringify([LNAME,TGT,WORLD.map(w=>w.n)])+genSeg+rateSeg+simT+makeTrack)h=(h*31+ch.charCodeAt(0))|0;return(h>>>0).toString(36)})();
+let LVC=null;try{LVC=JSON.parse(localStorage.getItem(LVKEY)||'null')}catch(e){}if(!LVC||LVC.length!==LNAME.length)LVC=null;
 const LV=LNAME.map((n,i)=>{const wd=WORLD[i>>2],r=rnd(i*53+9);
  const L={n,w:i>>2,ax:8+r()*5,px:48+r()*16,bx:3+r()*2,qx:22+r()*9,tree:wd.tree,nut:wd.nut,house:wd.house,seed:i*7+3};
  // bis zu 14 Varianten probieren, die beste nehmen (keine Berg-Wand, nicht zu leicht)
+ if(LVC){L.seg=LVC[i].s;L.rate=LVC[i].r;L.par=LVC[i].p}else{
  let best=null;for(let v=0;v<14;v++){const full=genSeg(i,v),q=rateSeg(L,i,full);if(!best||q.score<best.q.score)best={full,q};if(q.score===0)break}
  const full=best.full,len=best.q.len;L.rate=best.q;
  // Strecke auf Ziel-Länge kürzen
  const seg=[];let a=0;for(const q of full){if(a+q[0]>=len){seg.push([len-a,q[1]]);break}seg.push(q);a+=q[0]}
- L.seg=seg;L.reward=Math.round((80+len*.3)/10)*10;
+ L.seg=seg}
+ const len=L.rate.len;L.reward=Math.round((80+len*.3)/10)*10;
  // Hindernisse: ab Level 2, je Level mehr
- L.obs=i===0?[]:wd.obs;L.snow=i%3===1||!!wd.night;L.wind=L.snow&&i>=4?+(.45+i*.025).toFixed(2):0;L.nObs=i===0?0:Math.min(14,2+i);
+ L.obs=i===0?[]:wd.obs;L.snow=!wd.noSnow&&(i%3===1||!!wd.night);L.wind=L.snow&&i>=4?+(.45+i*.025).toFixed(2):0;L.nObs=i===0?0:Math.min(14,2+i);
  return L});
 // Zeit für den 3. Stern: etwa so schnell wie mit 1,5 Stufen mehr (echte Fahrten sind ca. 1,5x langsamer als die Rechnung)
-LV.forEach((L,i)=>{const t=simT(makeTrack(L),uni(TGT[i]+1.5));L.par=Math.ceil(t.t*1.55/5)*5});
+if(!LVC){LV.forEach((L,i)=>{const t=simT(makeTrack(L),uni(TGT[i]+1.5));L.par=Math.ceil(t.t*1.55/5)*5});
+ try{for(const k of Object.keys(localStorage))if(k.startsWith('rodelbaer-lv-'))localStorage.removeItem(k);localStorage.setItem(LVKEY,JSON.stringify(LV.map(L=>({s:L.seg,r:L.rate,p:L.par}))))}catch(e){}}
 const UP=[
  {k:'feder',n:'Feder',d:'Stärkerer Start',base:40,ic:'<img src="img/sym1.png" alt="">'},
  {k:'kufen',n:'Räder & Kufen',d:'Gleitet weiter',base:45,ic:'<img src="img/sym2.png" alt="">'},
@@ -400,7 +410,7 @@ function profSave(){try{localStorage.setItem('rodelbaer-prof',JSON.stringify(PRO
 let S;
 try{const o=JSON.parse(localStorage.getItem(SKEY)||'{}');S=Object.assign(JSON.parse(JSON.stringify(DEF)),o);S.up=Object.assign({},DEF.up,o.up||{});}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 for(const k of['best','done','stars']){S[k]=Array.from({length:NL},(_,i)=>+(S[k]||[])[i]||0)}
-if(S.done[15])S.open=Math.max(S.open,17);
+S.done.forEach((d,i)=>{if(d)S.open=Math.max(S.open,i+2)});
 S.open=Math.min(NL,Math.max(1,S.open));S.sel=Math.min(S.sel,S.open-1);
 /* ---------- Garage: Fahrer und Farben (nur Aussehen) ---------- */
 const DRV=[{k:'baer',n:'Eisbär',u:'img/baer.png',st:0,hat:1,fx:'#ffffff'},{k:'nuss',n:'Nussknacker',u:'img/f-nuss.png',st:3,fx:'#ffe08a'},{k:'engel',n:'Engel',u:'img/f-engel.png',st:8,fx:'#bfe0ff'},{k:'rauch',n:'Räuchermann',u:'img/f-rauch.png',st:15,fx:'#c9c0b4'},{k:'schnee',n:'Schneemann',u:'img/f-schnee.png',st:24,fx:'#e6f7ff'},{k:'berg',n:'Bergmann',u:'img/f-berg.png',st:30,fx:'#ffcf7a'},{k:'rentier',n:'Rentier',u:'img/f-rentier.png',st:38,fx:'#c8e6ff'},{k:'stern',n:'Sternenkind',u:'img/f-stern.png',st:46,fx:'#ffe9a0'}];
@@ -527,9 +537,18 @@ const bg=new THREE.Mesh(new THREE.PlaneGeometry(1,1),bgMat);bg.renderOrder=-1;bg
 const BGT={},NT=new THREE.Color(1,1,1);let night=false;
 for(const[k,u]of[['day','img/hintergrund.jpg'],['night','img/hintergrund-nacht.jpg']])new THREE.TextureLoader().load(u,t=>{t.colorSpace=THREE.SRGBColorSpace;BGT[k]=t;if((k==='night')===night){bgMat.map=t;bgMat.needsUpdate=true}});
 // Nacht (Welt 4): Mondlicht, dunkelblauer Nebel, gemalte Figuren abgedunkelt
-function setNight(n){night=n;FOG.set(n?'#22305e':'#e9c7a8');scene.fog.color.copy(FOG);hemi.color.set(n?'#9db4ff':'#ffe2b8');hemi.groundColor.set(n?'#2a2440':'#7a5238');hemi.intensity=n?.95:1.25;sun.color.set(n?'#b9c8ff':'#ffc387');sun.intensity=n?1.2:2.6;fill.intensity=n?.35:.6;
- NT.setRGB(n?.6:1,n?.66:1,n?.88:1);for(const k in OBT)OBT[k].m.color.copy(NT);bearImg.material.color.setRGB(n?.82:1,n?.86:1,n?1:1);
- const t=BGT[n?'night':'day'];if(t&&bgMat.map!==t){bgMat.map=t;bgMat.needsUpdate=true}}
+// Licht und Stimmung je Welt (Tag, Nacht, Bergwerk, Eis, Lebkuchen, Abend in der Werkstatt)
+const LOOK={
+ day:{fog:'#e9c7a8',hs:'#ffe2b8',hg:'#7a5238',hi:1.25,sc:'#ffc387',si:2.6,fi:.6,nt:[1,1,1],bear:[1,1,1],bg:'day',bgc:'#ffffff'},
+ night:{fog:'#22305e',hs:'#9db4ff',hg:'#2a2440',hi:.95,sc:'#b9c8ff',si:1.2,fi:.35,nt:[.6,.66,.88],bear:[.82,.86,1],bg:'night',bgc:'#ffffff',dark:1},
+ cave:{fog:'#2e1e12',hs:'#ffc98a',hg:'#3a2414',hi:.95,sc:'#ffb565',si:1.5,fi:.35,nt:[.8,.68,.54],bear:[.96,.86,.72],bg:'night',bgc:'#4a2f1c',gnd:'#8f7158',dark:1},
+ ice:{fog:'#d3eaf4',hs:'#eaf6ff',hg:'#8fb4c8',hi:1.35,sc:'#fff4e0',si:2.4,fi:.7,nt:[.93,.98,1.04],bear:[.97,.99,1.03],bg:'day',bgc:'#bfe3f5',gnd:'#d6efff'},
+ candy:{fog:'#f0c9bb',hs:'#ffe6d6',hg:'#8a5238',hi:1.3,sc:'#ffc9a0',si:2.6,fi:.6,nt:[1,.97,.95],bear:[1,1,1],bg:'day',bgc:'#ffd6cc',gnd:'#ffe6dc'},
+ dusk:{fog:'#3b3a6c',hs:'#c0bcff',hg:'#3a2a40',hi:1.05,sc:'#ffcf9a',si:1.6,fi:.45,nt:[.76,.76,.92],bear:[.9,.9,1],bg:'night',bgc:'#ffffff',dark:1}};
+function setLook(k){const o=LOOK[k]||LOOK.day;night=!!o.dark;FOG.set(o.fog);scene.fog.color.copy(FOG);hemi.color.set(o.hs);hemi.groundColor.set(o.hg);hemi.intensity=o.hi;sun.color.set(o.sc);sun.intensity=o.si;fill.intensity=o.fi;
+ NT.setRGB(...o.nt);for(const q in OBT)OBT[q].m.color.copy(NT);bearImg.material.color.setRGB(...o.bear);bgMat.color.set(o.bgc);M.snow.color.set(o.gnd||'#ffffff');M.drift.color.set(o.gnd||'#fbf8f2');
+ const t=BGT[o.bg];if(t&&bgMat.map!==t){bgMat.map=t;bgMat.needsUpdate=true}}
+function setNight(n){setLook(n?'night':'day')}
 
 /* Texturen */
 function rnd(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -618,8 +637,8 @@ M.ramp.map=tex('img/rampe.jpg',true);const FEDER_T=tex('img/feder.png');
 for(const k of['ice','drift','chk'])if(M[k])Object.assign(M[k],{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
 // Hindernisse und Geschenke: gemalte Bilder, die zur Kamera zeigen (Fußpunkt unten)
 const GLOW_T=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,250,230,1)');gr.addColorStop(.25,'rgba(255,210,120,.9)');gr.addColorStop(1,'rgba(255,160,60,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}),BOGEN_T=tex('img/bogen.png'),V3T=new THREE.Vector3();
-const OBT={schneemann:{u:'img/schneemann.png',h:2.0,a:269/420},rentier:{u:'img/rentier.png',h:2.0,a:359/420},zaun:{u:'img/zaun.png',h:1.3,a:385/330},geschenk:{u:'img/geschenk.png',h:1.0,a:271/340},lebkuchen:{u:'img/lebkuchen.png',h:1.1,a:495/640},schneekugel:{u:'img/schneekugel.png',h:1.35,a:350/420},laeufer:{u:'img/laeufer.png',h:1.8,a:291/420},stand:{u:'img/stand.png',h:2.3,a:366/480},schwein:{u:'img/schwein.png',h:1.45,a:265/388},feger:{u:'img/feger.png',h:2.0,a:274/426}};
-const MOV={rentier:1,laeufer:1,schneekugel:1};
+const OBT={schneemann:{u:'img/schneemann.png',h:2.0,a:269/420},rentier:{u:'img/rentier.png',h:2.0,a:359/420},zaun:{u:'img/zaun.png',h:1.3,a:385/330},geschenk:{u:'img/geschenk.png',h:1.0,a:271/340},lebkuchen:{u:'img/lebkuchen.png',h:1.1,a:495/640},schneekugel:{u:'img/schneekugel.png',h:1.35,a:350/420},laeufer:{u:'img/laeufer.png',h:1.8,a:291/420},stand:{u:'img/stand.png',h:2.3,a:366/480},schwein:{u:'img/schwein.png',h:1.45,a:265/388},feger:{u:'img/feger.png',h:2.0,a:274/426},lore:{u:'img/lore.png',h:1.45,a:373/379},steiger:{u:'img/steiger.png',h:2.0,a:332/480},pinguin:{u:'img/pinguin.png',h:1.55,a:238/375},eiskristall:{u:'img/eiskristall.png',h:2.0,a:255/422},zuckerstange:{u:'img/zuckerstange.png',h:2.3,a:208/466},lebkuchenmann:{u:'img/lebkuchenmann.png',h:1.8,a:313/421},wichtel:{u:'img/wichtel.png',h:1.75,a:278/463},schaukelpferd:{u:'img/schaukelpferd.png',h:1.6,a:399/389}};
+const MOV={rentier:1,laeufer:1,schneekugel:1,pinguin:1,wichtel:1};
 for(const k in OBT){const o=OBT[k];o.m=new THREE.MeshBasicMaterial({map:tex(o.u),transparent:true,alphaTest:.35,toneMapped:false,side:THREE.DoubleSide});o.w=o.h*o.a}
 function spriteObj(k){const o=OBT[k],g=new THREE.PlaneGeometry(1,1);g.translate(0,.5,0);const me=new THREE.Mesh(g,o.m);me.scale.set(o.w,o.h,1);me.renderOrder=2;lvlG.add(me);
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),shMat);sh.rotation.x=-Math.PI/2;sh.scale.set(o.w*.95,o.h*.45,1);sh.renderOrder=1;lvlG.add(sh);return{me,sh,w:o.w,h:o.h}}
@@ -635,7 +654,7 @@ function placeM(s,l,h,sc,yaw,face){const p=tr.pt(s,l,h),d=tr.dx(s),m=Math.hypot(
  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.atan2(fx,fz)+yaw,0));return new THREE.Matrix4().compose(p,q,new THREE.Vector3(sc,sc,sc))}
 function disposeLevel(){if(!lvlG)return;lvlG.traverse(o=>{if(o.geometry&&!Object.values(GE).includes(o.geometry))o.geometry.dispose();if(o.isInstancedMesh)o.dispose()});scene.remove(lvlG);lvlG=null}
 function buildLevel(i){
- disposeLevel();tr=trk(i);const L=LV[i],r=rnd(L.seed*977+5),len=tr.len;lvlG=new THREE.Group();scene.add(lvlG);setNight(!!WORLD[L.w].night);snowP.visible=!!L.snow;fwP.visible=!!WORLD[L.w].fw;
+ disposeLevel();tr=trk(i);const L=LV[i],r=rnd(L.seed*977+5),len=tr.len;lvlG=new THREE.Group();scene.add(lvlG);setLook(WORLD[L.w].look||(WORLD[L.w].night?'night':'day'));snowP.visible=!!L.snow;fwP.visible=!!WORLD[L.w].fw;
  const add=(g,m,sh,rs=true)=>{const me=new THREE.Mesh(g,m);me.castShadow=sh;me.receiveShadow=rs;lvlG.add(me);return me};
  M.plank.map=texBahn;M.plank.needsUpdate=true;M.rail.map=texBahn;M.rail.color.set("#e8b77a");M.rail.needsUpdate=true;
  // Bahn, Banden und Schnee in Stücken bauen: Was nicht im Bild ist, wird gar nicht erst gezeichnet (auch nicht im Schatten)
@@ -672,7 +691,7 @@ function buildLevel(i){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();add(g,M.ramp,true);
   // Münzbogen entlang der echten Flugbahn
   {const F=fly(rp),y0=tr.ty(s+rp.len)+rp.h;for(let k=0;k<5;k++){const t=F.tA*(k+1)/6,cs=s+rp.len+F.v*t;coins.push({s:cs,l,h:Math.max(.6,y0+F.vy*t-G*t*t/2+.8-tr.ty(cs)),got:0})}}}
- for(let s=40;s<len-20;s+=55+r()*50){const ice=r()<.55,l=(r()-.5)*2.2,ln=ice?14:6;if(ramps.some(q=>Math.abs(q.s-s)<14))continue;patches.push({s0:s,s1:s+ln,l0:l-1.1,l1:l+1.1,t:ice?'ice':'drift'});
+ for(let s=40;s<len-20;s+=55+r()*50){const ice=r()<(WORLD[L.w].ice||.55),l=(r()-.5)*2.2,ln=ice?14:6;if(ramps.some(q=>Math.abs(q.s-s)<14))continue;patches.push({s0:s,s1:s+ln,l0:l-1.1,l1:l+1.1,t:ice?'ice':'drift'});
   add(ice?ribbon(s,s+ln,1,[[l-1.1,.02],[l+1.1,.02]],2.2,ln):ribbon(s,s+ln,1,[[l-1.1,.01],[l-.6,.22],[l+.6,.22],[l+1.1,.01]],2.2,ln),ice?M.ice:M.drift,false)}
  const flyZ=ramps.map(q=>{const F=fly(q);return[q.s-10,F.land+Math.max(14,F.v*.7),q.s-4,F.land+3]});
  const rowsC=[];for(let s=25;s<len-10;s+=38+r()*24){if(flyZ.some(z=>s>z[2]&&s<z[3]))continue;rowsC.push({s,l:(r()-.5)*3})}
@@ -686,7 +705,7 @@ function buildLevel(i){
    if(q&&type==='rentier')type=nr[(r()*nr.length)|0];else if(!q&&r()<.5){const mv=L.obs.filter(t=>MOV[t]);if(mv.length)type=mv[(r()*mv.length)|0]} // bewegliche Hindernisse dort, wo man nicht landet
    if(!type)continue;
    const o={type,s,l:(r()-.5)*2.8,hit:0,fall:0,side:1,amp:0,dir:1,ph:r()*TAU};
-   if(MOV[type]){o.l0=(r()-.5)*.8;o.amp=type==='schneekugel'?1.4:1.6;o.spd=(type==='laeufer'?1.1:.8)+r()*.6}
+   if(MOV[type]){o.l0=(r()-.5)*.8;o.amp=type==='schneekugel'?1.4:1.6;o.spd=(type==='laeufer'?1.1:type==='pinguin'?.6:.8)+r()*.6}
    if(type==='zaun'||type==='stand')o.l=(r()<.5?-1:1)*(1+r()*.35);
    if(q){const sd=q.l>0?-1:1;o.l=sd*(type==='zaun'||type==='stand'?1.15+r()*.2:1.25+r()*.3);if(o.amp){o.l=sd*1.45;o.l0=o.l;o.amp=.25}if(Math.abs(o.l-q.l)<1.6+o.amp)continue}
    obst.push(Object.assign(o,spriteObj(type)))}}
@@ -897,21 +916,21 @@ function go(id){if(id==='garage'){renderGarage();state='garage'}else if(id==='al
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 
 // Stationen auf der Karte (x %, y %), von unten nach oben. Seite 0: Welt 1–3, Seite 1: Welt 4 (Nachtkarte)
-const MAPP=[[40,92],[62,86],[38,79.5],[60,73],[37,65.5],[59,58.5],[38,51.5],[60,44.5],[40,37.5],[62,31],[43,24],[60,16.5],[46,85],[38,63],[49,42],[53,21],[53,79],[40,61],[57,43],[49,25]];
-const PAGES=[{a:0,b:12,img:'img/karte.jpg',wl:[[0,82],[1,52],[2,22]]},{a:12,b:16,img:'img/karte-nacht.jpg',wl:[[3,50]]},{a:16,b:20,img:'img/karte-silvester.jpg',wl:[[4,56]]}];
+const MAPP=[[40,92],[62,86],[38,79.5],[60,73],[37,65.5],[59,58.5],[38,51.5],[60,44.5],[40,37.5],[62,31],[43,24],[60,16.5],[46,85],[38,63],[49,42],[53,21],[53,79],[40,61],[57,43],[49,25],[50,82],[42,63],[56,44],[50,24],[50,80],[40,62],[55,44],[50,26],[47,82],[41,63],[56,45],[52,25],[50,82],[39,63],[53,45],[51,26]];
+const PAGES=[{a:0,b:12,img:'img/karte.jpg',wl:[[0,82],[1,52],[2,22]]},{a:12,b:16,img:'img/karte-nacht.jpg',wl:[[3,50]]},{a:16,b:20,img:'img/karte-silvester.jpg',wl:[[4,56]]},{a:20,b:24,img:'img/karte-bergwerk.jpg',wl:[[5,54]]},{a:24,b:28,img:'img/karte-eispalast.jpg',wl:[[6,54]]},{a:28,b:32,img:'img/karte-lebkuchen.jpg',wl:[[7,54]]},{a:32,b:36,img:'img/karte-werkstatt.jpg',wl:[[8,54]]}];
 let mapPg=-1;
 function renderMenu(){
  document.querySelectorAll('.cn').forEach(e=>e.textContent=S.coins);
  $('advB').hidden=!advDay();$('advB').querySelector('.dot').hidden=!advOpenable();
- if(mapPg<0)mapPg=S.sel>=16?2:S.sel>=12?1:0;const PG=PAGES[mapPg],P=MAPP.slice(PG.a,PG.b);
+ if(mapPg<0)mapPg=S.sel>=12?Math.min(PAGES.length-1,1+((S.sel-12)>>2)):0;const PG=PAGES[mapPg],P=MAPP.slice(PG.a,PG.b);
  $('map').style.backgroundImage=`url(${PG.img})`;$('map').classList.toggle('night',mapPg>=1);
  // Weg als geschwungene Linie
  let d='M'+P[0][0]+' '+P[0][1];for(let k=1;k<P.length;k++){const a=P[k-1],b=P[k],my=(a[1]+b[1])/2;d+=` C${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`}
  $('mapPath').innerHTML=`<path d="${d}" stroke="rgba(70,35,10,.55)" stroke-width="9"/><path d="${d}" stroke="#f7ead2" stroke-width="5"/><path d="${d}" stroke="#c0392b" stroke-width="2.5" stroke-dasharray="7 7"/>`;
  $('worlds').innerHTML=PG.wl.map(([k,y])=>`<span class="wl wood" style="top:${y}%">${WORLD[k].n}</span>`).join('')+
   (mapPg<PAGES.length-1?`<button class="pgB wood" id="pgB" style="${mapPg===0?'bottom:2.5%':'top:2.5%'};left:auto;right:3%;transform:none" aria-label="Zur Welt ${mapPg+4}">Welt ${mapPg+4} ▲</button>`:'')+
-  (mapPg>0?`<button class="pgB wood" id="pgD" style="bottom:3%" aria-label="Zurück">▼ ${mapPg===1?'Welt 1–3':'Welt 4'}</button>`:'');
- const lockAt=[0,12,16][mapPg];if(lockAt&&S.open<=lockAt)$('worlds').insertAdjacentHTML('beforeend',`<div class="mapLock wood"><img src="img/schloss.png" alt=""><div>Frei nach Level ${lockAt}<small>Schaffe zuerst ${LV[lockAt-1].n}.</small></div></div>`);
+  (mapPg>0?`<button class="pgB wood" id="pgD" style="bottom:3%" aria-label="Zurück">▼ ${mapPg===1?'Welt 1–3':'Welt '+(mapPg+2)}</button>`:'');
+ const lockAt=PAGES[mapPg].a;if(lockAt&&S.open<=lockAt)$('worlds').insertAdjacentHTML('beforeend',`<div class="mapLock wood"><img src="img/schloss.png" alt=""><div>Frei nach Level ${lockAt}<small>Schaffe zuerst ${LV[lockAt-1].n}.</small></div></div>`);
  if($('pgB'))$('pgB').onclick=()=>{mapPg++;renderMenu()};if($('pgD'))$('pgD').onclick=()=>{mapPg--;renderMenu()};
  $('stations').innerHTML=LV.map((L,i)=>{if(i<PG.a||i>=PG.b)return'';const lock=i>=S.open,m=S.stars[i],p=MAPP[i];
   const ss=S.done[i]?`<span class="ss">${[1,2,4].map(b=>`<img src="img/stern.png" alt="" class="${m&b?'':'off'}">`).join('')}</span>`:'';
@@ -1064,6 +1083,10 @@ const STK=[
  ['nacht','🏮','Nachtfahrt','Fahre in der Sternennacht.',c=>LV[c.i].w===3],
  ['w4','🌌','Sternennacht','Schaffe alle Level in der Sternennacht.',c=>!!S.done[15]],
  ['w5','🎆','Silvester','Schaffe alle Level an Silvester.',c=>!!S.done[19]],
+ ['w6','⛏️','Bergwerk','Schaffe alle Level im Bergwerk.',c=>!!S.done[23]],
+ ['w7','🧊','Eispalast','Schaffe alle Level im Eispalast.',c=>!!S.done[27]],
+ ['w8','🍪','Lebkuchenland','Schaffe alle Level im Lebkuchenland.',c=>!!S.done[31]],
+ ['w9','🧸','Weihnachtswerkstatt','Schaffe alle Level in der Weihnachtswerkstatt.',c=>!!S.done[35]],
  ['geist','👻','Geist überholt','Überhole deine beste Fahrt.',c=>S.cnt.ghost>=1],
  ['plumps','☃️','Plumps!','Bleib 10-mal stehen.',c=>S.cnt.plop>=10],
  ['reich','🏦','Sparschwein','Spare 1000 Münzen.',c=>S.coins>=1000],

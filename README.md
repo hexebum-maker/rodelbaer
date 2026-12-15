@@ -4,7 +4,7 @@ Ein Schlittenspiel im Holzspielzeug-Look: Mit der Feder starten, die Holzbahn hi
 
 **Spielen:** https://hexebum-maker.github.io/rodelbaer/
 
-- 5 Welten mit 20 Leveln, Sterne, Sticker-Album, Tagesaufgabe, Adventskalender
+- 9 Welten mit 36 Leveln, Sterne, Sticker-Album, Tagesaufgabe, Adventskalender
 - Ohne Werbung, ohne Käufe, ohne Anmeldung – der Spielstand bleibt auf dem Gerät
 - Läuft im Browser auf Handy, Tablet und PC; nach dem ersten Besuch auch offline
 
